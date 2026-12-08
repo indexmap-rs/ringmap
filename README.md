@@ -13,6 +13,24 @@ where the iteration order of the keys is independent from their hash or
 value. It preserves insertion order in most mutating operations, and it
 allows lookup of entries by either hash table key or numerical index.
 
+
+# Example
+
+```rust
+use ringmap::RingMap;
+
+let mut map = RingMap::new();
+map.insert("b", 2);
+map.insert("a", 1);
+map.insert("c", 3);
+
+// Iteration follows insertion order, independent of hashing.
+assert_eq!(map.keys().copied().collect::<Vec<_>>(), ["b", "a", "c"]);
+
+// Entries can also be reached by their insertion index.
+assert_eq!(map.get_index(1), Some((&"a", &1)));
+```
+
 # Background
 
 This crate was forked from [`indexmap`](https://crates.io/crates/indexmap),
