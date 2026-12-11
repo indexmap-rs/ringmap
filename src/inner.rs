@@ -944,12 +944,11 @@ impl<K, V> Core<K, V> {
             }
             self.offset = self.offset.wrapping_add(1);
         } else {
-            // Shift all indices in range.
+            // Shift all indices in range, without a branch that would mispredict.
             for i in &mut self.indices {
-                let index = i.get(self.offset);
-                if start <= index && index < end {
-                    *i = OffsetIndex::new(index - 1, self.offset);
-                }
+                let mut index = i.get(self.offset);
+                index -= usize::from(start <= index && index < end);
+                *i = OffsetIndex::new(index, self.offset);
             }
         }
     }
@@ -987,12 +986,11 @@ impl<K, V> Core<K, V> {
                 update_index(&mut self.indices, self.offset, entry.hash, i + 1, i);
             }
         } else {
-            // Shift all indices in range.
+            // Shift all indices in range, without a branch that would mispredict.
             for i in &mut self.indices {
-                let index = i.get(self.offset);
-                if start <= index && index < end {
-                    *i = OffsetIndex::new(index + 1, self.offset);
-                }
+                let mut index = i.get(self.offset);
+                index += usize::from(start <= index && index < end);
+                *i = OffsetIndex::new(index, self.offset);
             }
         }
     }
