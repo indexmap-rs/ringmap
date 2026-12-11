@@ -1092,6 +1092,7 @@ impl<T, S> RingSet<T, S> {
         let (fst, at, lst) = self
             .map
             .select_nth_unstable_by(index, |k1, _, k2, _| compare(k1, k2));
+
         (
             Slice::from_slice(&fst.entries),
             at.0,
@@ -1122,7 +1123,15 @@ impl<T, S> RingSet<T, S> {
         K: Ord,
         F: FnMut(&T) -> K,
     {
-        self.select_nth_unstable_by(index, |k1, k2| sort_key(k1).cmp(&sort_key(k2)))
+        let (fst, mid, lst) = self
+            .map
+            .select_nth_unstable_by_key(index, move |k, _| sort_key(k));
+
+        (
+            Slice::from_slice(&fst.entries),
+            mid.0,
+            Slice::from_slice(&lst.entries),
+        )
     }
 
     /// Sort the set's values by their default ordering.

@@ -221,6 +221,27 @@ impl<K, V> Core<K, V> {
         self.rebuild_hash_table();
     }
 
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn with_entries_for_select_nth_unstable<F>(
+        &mut self,
+        f: F,
+    ) -> (&mut [Bucket<K, V>], &mut Bucket<K, V>, &mut [Bucket<K, V>])
+    where
+        F: FnOnce(
+            &mut [Bucket<K, V>],
+        ) -> (&mut [Bucket<K, V>], &mut Bucket<K, V>, &mut [Bucket<K, V>]),
+    {
+        let buckets = f(self.entries.make_contiguous());
+
+        self.indices.clear();
+        self.offset = 0;
+        let nth_slice = slice::from_ref(buckets.1);
+        insert_bulk_no_grow(&mut self.indices, 0, (buckets.0, nth_slice));
+        insert_bulk_no_grow(&mut self.indices, 0, (buckets.2, &[]));
+
+        buckets
+    }
+
     #[inline]
     pub(crate) fn len(&self) -> usize {
         debug_assert_eq!(self.entries.len(), self.indices.len());
