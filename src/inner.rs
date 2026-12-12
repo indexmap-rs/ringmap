@@ -221,10 +221,31 @@ impl<K, V> Core<K, V> {
         self.rebuild_hash_table();
     }
 
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn with_entries_for_select_nth_unstable<F>(
+        &mut self,
+        f: F,
+    ) -> (&mut [Bucket<K, V>], &mut Bucket<K, V>, &mut [Bucket<K, V>])
+    where
+        F: FnOnce(
+            &mut [Bucket<K, V>],
+        ) -> (&mut [Bucket<K, V>], &mut Bucket<K, V>, &mut [Bucket<K, V>]),
+    {
+        let buckets = f(self.entries.make_contiguous());
+
+        self.indices.clear();
+        self.offset = 0;
+        let nth_slice = slice::from_ref(buckets.1);
+        insert_bulk_no_grow(&mut self.indices, 0, (buckets.0, nth_slice));
+        insert_bulk_no_grow(&mut self.indices, 0, (buckets.2, &[]));
+
+        buckets
+    }
+
     #[inline]
     pub(crate) fn len(&self) -> usize {
         debug_assert_eq!(self.entries.len(), self.indices.len());
-        self.indices.len()
+        self.entries.len()
     }
 
     #[inline]
@@ -770,6 +791,7 @@ impl<K, V> Core<K, V> {
 
     /// Insert a key-value pair in `entries` at a particular index,
     /// *without* checking whether it already exists.
+    #[track_caller]
     pub(super) fn shift_insert_unique(
         &mut self,
         index: usize,
@@ -778,7 +800,7 @@ impl<K, V> Core<K, V> {
         value: V,
     ) -> &mut Bucket<K, V> {
         let end = self.indices.len();
-        assert!(index <= end);
+        assert_index_le(index, end);
         // Increment others first so we don't have duplicate indices.
         self.increment_indices(index, end);
         let entries = &self.entries;
@@ -922,12 +944,11 @@ impl<K, V> Core<K, V> {
             }
             self.offset = self.offset.wrapping_add(1);
         } else {
-            // Shift all indices in range.
+            // Shift all indices in range, without a branch that would mispredict.
             for i in &mut self.indices {
-                let index = i.get(self.offset);
-                if start <= index && index < end {
-                    *i = OffsetIndex::new(index - 1, self.offset);
-                }
+                let mut index = i.get(self.offset);
+                index -= usize::from(start <= index && index < end);
+                *i = OffsetIndex::new(index, self.offset);
             }
         }
     }
@@ -965,12 +986,11 @@ impl<K, V> Core<K, V> {
                 update_index(&mut self.indices, self.offset, entry.hash, i + 1, i);
             }
         } else {
-            // Shift all indices in range.
+            // Shift all indices in range, without a branch that would mispredict.
             for i in &mut self.indices {
-                let index = i.get(self.offset);
-                if start <= index && index < end {
-                    *i = OffsetIndex::new(index + 1, self.offset);
-                }
+                let mut index = i.get(self.offset);
+                index += usize::from(start <= index && index < end);
+                *i = OffsetIndex::new(index, self.offset);
             }
         }
     }

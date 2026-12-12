@@ -1,5 +1,13 @@
 # Releases
 
+## 0.2.9 (2026-12-11)
+
+- Added `RingMap::select_nth_unstable{_by,_by_key,_keys}`.
+- Added `RingSet::select_nth_unstable{,_by,_by_key}`.
+- Improved code generation for index assertions.
+- Improved code generation when shifting many indices.
+- Miscellaneous doc improvements.
+
 ## 0.2.8 (2026-10-06)
 
 - Added `retain_back` methods to `RingMap` and `RingSet`.
@@ -9,7 +17,7 @@
 - Fix item hygiene in map and set macros. Previously, an internal `const CAP`
   could shadow the same name in the caller's namespace.
 - Allow `const` initialization of empty `ringmap_with_default!` and
-  `ringset_with_default!`. The hasher may also be omitted if it's inferrable.
+  `ringset_with_default!`. The hasher may also be omitted if it's inferable.
 
 ## 0.2.6 (2026-08-28)
 

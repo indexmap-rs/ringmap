@@ -750,6 +750,24 @@ fn get_index_mut2() {
 }
 
 #[test]
+fn get_key_value_mut() {
+    let mut map: RingMap<i32, i32> = RingMap::new();
+    map.insert(1, 2);
+    map.insert(3, 4);
+
+    {
+        let (key, value) = map.get_key_value_mut(&3).unwrap();
+        assert_eq!(*key, 3);
+        assert_eq!(*value, 4);
+        *value = 7;
+    }
+    assert_eq!(map[&3], 7);
+    assert_eq!(map[&1], 2);
+
+    assert!(map.get_key_value_mut(&5).is_none());
+}
+
+#[test]
 fn shift_shift_remove_index() {
     let mut map: RingMap<i32, i32> = RingMap::new();
     map.insert(1, 2);
@@ -886,6 +904,29 @@ fn clear() {
     assert_ne!(map.len(), 0);
     map.clear();
     assert_eq!(map.len(), 0);
+}
+
+#[test]
+#[should_panic = "index out of bounds"]
+fn vacant_entry_shift_insert_oob() {
+    let mut map: RingMap<u32, u32> = RingMap::new();
+    map.insert(0, 0);
+    let Entry::Vacant(entry) = map.entry(1) else {
+        unreachable!()
+    };
+    entry.shift_insert(5, 10);
+}
+
+#[test]
+fn vacant_entry_shift_insert_at_len() {
+    let mut map: RingMap<u32, u32> = RingMap::new();
+    map.insert(0, 0);
+    let len = map.len();
+    let Entry::Vacant(entry) = map.entry(1) else {
+        unreachable!()
+    };
+    entry.shift_insert(len, 10);
+    assert_eq!(map.get_index(1), Some((&1, &10)));
 }
 
 #[test]
